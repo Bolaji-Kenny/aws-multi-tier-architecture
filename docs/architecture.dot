@@ -1,0 +1,37 @@
+digraph AWS {
+  graph [bgcolor="#ffffff", fontname="DejaVu Sans", pad="0.35", nodesep="0.46", ranksep="0.55", label="AWS MULTI-TIER CLOUD ARCHITECTURE  |  CLO745 LAB TOPOLOGY", labelloc=t, fontsize=19, fontcolor="#142f49", splines=ortho, newrank=true];
+  node [shape=box, style="rounded,filled", fillcolor="#f4f8fc", color="#8daac2", fontname="DejaVu Sans", fontsize=12, fontcolor="#142f49", margin="0.18,0.1"];
+  edge [color="#50728e", arrowsize=0.72, penwidth=1.5];
+  users [label="Web clients", fillcolor="#e7eef5"];
+  subgraph cluster_vpc {
+    label="ProjectVPC   192.168.0.0/16   •   us-east-1"; color="#a4bdce"; style=rounded; fontname="DejaVu Sans"; fontsize=14; fontcolor="#142f49"; margin=20;
+    igw [label="Internet gateway"];
+    alb [label="Application Load Balancer\nPublic 1 + Public 2", fillcolor="#e3f0fd",color="#4c89bd"];
+    asg [label="Auto Scaling group  |  Launch template\nMin 2   ·   Initial desired 3   ·   Max 6",fillcolor="#fff0d8",color="#c18a43"];
+    subgraph cluster_a {
+      label="Availability Zone 1a"; style=rounded; color="#a4bdce";
+      a1 [label="Public 1  •  192.168.0.0/20"];
+      a3 [label="Public 3  •  192.168.32.0/20\nEC2 application servers", fillcolor="#fff0d8",color="#c18a43"];
+      a5 [label="Public 5  •  192.168.64.0/20\nData tier",fillcolor="#e7f4ed",color="#75a78a"];
+      a1 -> a3 -> a5 [style=invis];
+    }
+    subgraph cluster_b {
+      label="Availability Zone 1b"; style=rounded; color="#a4bdce";
+      b2 [label="Public 2  •  192.168.16.0/20"];
+      b4 [label="Public 4  •  192.168.48.0/20\nEC2 application servers",fillcolor="#fff0d8",color="#c18a43"];
+      b6 [label="Public 6  •  192.168.80.0/20\nData tier",fillcolor="#e7f4ed",color="#75a78a"];
+      b2 -> b4 -> b6 [style=invis];
+    }
+    rds [label="RDS MySQL\nShared database",fillcolor="#e7f4ed",color="#75a78a"];
+    efs [label="Regional EFS\nShared files",fillcolor="#e7f4ed",color="#75a78a"];
+    igw -> alb; alb -> a3; alb -> b4;
+    asg -> a3 [style=dashed, color="#c18a43"]; asg -> b4 [style=dashed, color="#c18a43"];
+    a3 -> rds; b4 -> rds; a3 -> efs; b4 -> efs;
+    {rank=same;a1;b2} {rank=same;a3;b4} {rank=same;a5;b6} {rank=same;rds;efs}
+    a5 -> rds [style=invis]; b6 -> efs [style=invis];
+  }
+  cw [label="CloudWatch\nCPU target tracking",fillcolor="#f4ebfa",color="#a28bb6"];
+  users -> igw;
+  cw -> asg [style=dashed, color="#9273a7"];
+  
+}
